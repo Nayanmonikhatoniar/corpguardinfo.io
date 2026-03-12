@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crop Guardian — Dual ESP32 Precision Agriculture Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════
+   ROOT & RESET
+═══════════════════════════════════════════════════ */
+:root {
+  --bg:        #030a04;
+  --bg2:       #060f07;
+  --bg3:       #0a1a0c;
+  --card:      #0d2010;
+  --card2:     #0a1a12;
+  --green:     #00e676;
+  --green2:    #69f0ae;
+  --green3:    #1b5e20;
+  --green4:    #43a047;
+  --amber:     #ffd740;
+  --amber2:    #ff8f00;
+  --blue:      #40c4ff;
+  --blue2:     #0d47a1;
+  --red:       #ff5252;
+  --purple:    #ce93d8;
+  --teal:      #64ffda;
+  --white:     #f0fdf4;
+  --gray:      #607d8b;
+  --gray2:     #90a4ae;
+  --border:    rgba(0,230,118,0.12);
+  --border2:   rgba(0,230,118,0.25);
+  --glow:      0 0 40px rgba(0,230,118,0.15);
+  --glow2:     0 0 80px rgba(0,230,118,0.08);
+  --ff-head:   'Syne', sans-serif;
+  --ff-body:   'Manrope', sans-serif;
+  --ff-mono:   'DM Mono', monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:16px}
+body{
+  background:var(--bg);
+  color:var(--white);
+  font-family:var(--ff-body);
+  line-height:1.6;
+  overflow-x:hidden;
+}
+::selection{background:rgba(0,230,118,0.3);color:#fff}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--green3);border-radius:2px}
+
+/* ═══════════════════════════════════════════════════
+   CANVAS BACKGROUND
+═══════════════════════════════════════════════════ */
+#circuit-canvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;opacity:0.35;
+}
+
+/* ═══════════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:1rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(3,10,4,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  transition:all .3s;
+}
+.nav-logo{
+  font-family:var(--ff-head);font-size:1.1rem;font-weight:800;
+  color:var(--green);letter-spacing:0.08em;
+  display:flex;align-items:center;gap:.5rem;
+}
+.nav-logo span{color:var(--white);opacity:.7}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{
+  font-family:var(--ff-mono);font-size:.7rem;font-weight:400;
+  color:var(--gray2);text-decoration:none;letter-spacing:.1em;
+  text-transform:uppercase;transition:color .2s;
+}
+.nav-links a:hover{color:var(--green)}
+.nav-badge{
+  font-family:var(--ff-mono);font-size:.65rem;
+  background:rgba(0,230,118,.1);border:1px solid var(--border2);
+  color:var(--green2);padding:.3rem .8rem;border-radius:999px;
+  letter-spacing:.08em;
+}
+
+/* ═══════════════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════════════ */
+.hero{
+  position:relative;z-index:1;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:6rem 2rem 4rem;
+  overflow:hidden;
+}
+.hero-eyebrow{
+  font-family:var(--ff-mono);font-size:.72rem;letter-spacing:.2em;
+  color:var(--green);text-transform:uppercase;margin-bottom:1.5rem;
+  opacity:0;animation:fadeUp .8s .2s forwards;
+  display:flex;align-items:center;gap:.8rem;
+}
+.hero-eyebrow::before,.hero-eyebrow::after{
+  content:'';display:block;width:40px;height:1px;background:var(--green);opacity:.4;
+}
+.hero-title{
+  font-family:var(--ff-head);font-size:clamp(3rem,9vw,7rem);
+  font-weight:800;line-height:.95;letter-spacing:-.02em;
+  margin-bottom:1rem;
+  opacity:0;animation:fadeUp .8s .4s forwards;
+}
+.hero-title .accent{
+  -webkit-text-stroke:1px var(--green);
+  color:transparent;
+  display:block;
+}
+.hero-subtitle{
+  font-size:1.1rem;color:var(--gray2);max-width:680px;
+  margin:0 auto 2.5rem;line-height:1.7;
+  opacity:0;animation:fadeUp .8s .6s forwards;
+}
+.hero-subtitle strong{color:var(--green2)}
+.hero-cta{
+  display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;
+  opacity:0;animation:fadeUp .8s .8s forwards;
+}
+.btn{
+  font-family:var(--ff-mono);font-size:.78rem;letter-spacing:.08em;
+  padding:.85rem 2rem;border-radius:4px;text-decoration:none;
+  transition:all .2s;cursor:pointer;border:none;display:inline-flex;
+  align-items:center;gap:.5rem;
+}
+.btn-primary{
+  background:var(--green);color:#000;font-weight:500;
+  box-shadow:0 0 30px rgba(0,230,118,.3);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 50px rgba(0,230,118,.5)}
+.btn-ghost{
+  background:transparent;color:var(--green2);
+  border:1px solid var(--border2);
+}
+.btn-ghost:hover{background:rgba(0,230,118,.08);transform:translateY(-2px)}
+
+.hero-stats{
+  display:flex;gap:3rem;flex-wrap:wrap;justify-content:center;
+  margin-top:4rem;padding-top:3rem;border-top:1px solid var(--border);
+  opacity:0;animation:fadeUp .8s 1s forwards;
+}
+.hero-stat-num{
+  font-family:var(--ff-head);font-size:2.4rem;font-weight:800;
+  color:var(--green);line-height:1;
+}
+.hero-stat-label{font-family:var(--ff-mono);font-size:.65rem;color:var(--gray2);letter-spacing:.1em;text-transform:uppercase;margin-top:.3rem}
+
+/* floating chips */
+.hero-chip{
+  position:absolute;font-family:var(--ff-mono);font-size:.65rem;
+  color:var(--green2);background:rgba(13,32,16,.9);
+  border:1px solid var(--border2);padding:.35rem .8rem;border-radius:4px;
+  opacity:0;animation:floatChip 6s ease-in-out infinite;
+}
+.chip1{top:20%;left:8%;animation-delay:0s}
+.chip2{top:30%;right:7%;animation-delay:1.5s}
+.chip3{top:65%;left:5%;animation-delay:3s}
+.chip4{top:70%;right:9%;animation-delay:4.5s}
+
+/* ═══════════════════════════════════════════════════
+   SECTIONS
+═══════════════════════════════════════════════════ */
+section{position:relative;z-index:1;padding:6rem 2rem}
+.container{max-width:1200px;margin:0 auto}
+.section-label{
+  font-family:var(--ff-mono);font-size:.68rem;letter-spacing:.2em;
+  color:var(--green);text-transform:uppercase;margin-bottom:.8rem;
+  display:flex;align-items:center;gap:.6rem;
+}
+.section-label::before{content:'';display:block;width:24px;height:1px;background:var(--green)}
+.section-title{
+  font-family:var(--ff-head);font-size:clamp(2rem,4vw,3.2rem);
+  font-weight:800;line-height:1.05;margin-bottom:1rem;
+}
+.section-desc{color:var(--gray2);max-width:640px;font-size:1rem;line-height:1.75}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(40px);transition:all .7s cubic-bezier(.16,1,.3,1)}
+.revealed{opacity:1;transform:none}
+
+/* ═══════════════════════════════════════════════════
+   PROBLEM SECTION
+═══════════════════════════════════════════════════ */
+.problem-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:1.5px;margin-top:3rem;
+  background:var(--border);
+  border:1px solid var(--border);
+}
+.problem-card{
+  background:var(--bg2);padding:2rem;
+  transition:background .3s;
+}
+.problem-card:hover{background:var(--card)}
+.problem-num{
+  font-family:var(--ff-head);font-size:3rem;font-weight:800;
+  color:var(--amber);line-height:1;margin-bottom:.5rem;
+}
+.problem-title{font-family:var(--ff-head);font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
+.problem-desc{font-size:.88rem;color:var(--gray2);line-height:1.65}
+.problem-arrow{
+  display:inline-block;margin-top:1rem;font-family:var(--ff-mono);
+  font-size:.7rem;color:var(--green);letter-spacing:.1em;
+}
+
+/* ═══════════════════════════════════════════════════
+   ARCHITECTURE
+═══════════════════════════════════════════════════ */
+.arch-diagram{
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:8px;padding:2.5rem;margin-top:3rem;
+  position:relative;overflow:hidden;
+}
+.arch-diagram::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%, rgba(0,230,118,.06) 0%,transparent 60%);
+}
+.arch-layers{display:flex;flex-direction:column;gap:1.5rem}
+.arch-layer{
+  display:flex;gap:1rem;align-items:stretch;
+}
+.arch-layer-label{
+  writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);
+  font-family:var(--ff-mono);font-size:.6rem;letter-spacing:.15em;
+  color:var(--green);min-width:40px;display:flex;align-items:center;
+  text-transform:uppercase;
+}
+.arch-blocks{display:flex;gap:.75rem;flex:1;flex-wrap:wrap}
+.arch-block{
+  flex:1;min-width:100px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:6px;padding:.8rem 1rem;
+  font-family:var(--ff-mono);font-size:.72rem;
+  transition:all .25s;cursor:default;position:relative;
+}
+.arch-block:hover{border-color:var(--green);background:var(--card);transform:translateY(-2px);box-shadow:var(--glow)}
+.arch-block-name{font-weight:500;color:var(--white);margin-bottom:.2rem}
+.arch-block-sub{font-size:.6rem;color:var(--gray);line-height:1.4}
+.arch-block.esp1{border-color:rgba(64,196,255,.4);background:rgba(13,71,161,.15)}
+.arch-block.esp2{border-color:rgba(100,255,218,.4);background:rgba(0,105,92,.15)}
+.arch-block.power{border-color:rgba(255,215,64,.4);background:rgba(255,143,0,.1)}
+.arch-block.sensor{border-color:rgba(0,230,118,.3)}
+.arch-block.act{border-color:rgba(255,82,82,.35);background:rgba(183,28,28,.12)}
+
+/* ═══════════════════════════════════════════════════
+   NEURAL NETWORK VISUALIZER
+═══════════════════════════════════════════════════ */
+#nn-section{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%)}
+.nn-wrapper{
+  display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;
+  margin-top:3rem;
+}
+.nn-canvas-wrap{
+  background:var(--card);border:1px solid var(--border2);border-radius:8px;
+  padding:1.5rem;position:relative;
+}
+.nn-canvas-wrap::after{
+  content:'LIVE INFERENCE';
+  position:absolute;top:1rem;right:1rem;
+  font-family:var(--ff-mono);font-size:.6rem;letter-spacing:.12em;
+  color:var(--green);background:rgba(0,230,118,.08);
+  border:1px solid var(--border2);padding:.2rem .6rem;border-radius:3px;
+}
+canvas#nn-canvas{width:100%;height:280px;display:block}
+.nn-info{display:flex;flex-direction:column;gap:1.5rem}
+.nn-spec{
+  background:var(--card);border:1px solid var(--border);border-radius:6px;
+  padding:1.2rem 1.5rem;
+}
+.nn-spec-key{font-family:var(--ff-mono);font-size:.65rem;color:var(--green);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.3rem}
+.nn-spec-val{font-size:.95rem;font-weight:600;color:var(--white)}
+.nn-spec-desc{font-size:.8rem;color:var(--gray2);margin-top:.25rem;line-height:1.5}
+.nn-formula{
+  font-family:var(--ff-mono);font-size:.8rem;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:6px;padding:1rem 1.2rem;
+  color:var(--teal);line-height:1.8;
+}
+.nn-formula .cmt{color:var(--gray)}
+.nn-formula .kw{color:var(--green2)}
+.nn-formula .fn{color:var(--amber)}
+
+/* ═══════════════════════════════════════════════════
+   HARDWARE SHOWCASE
+═══════════════════════════════════════════════════ */
+.hw-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:2rem}
+.hw-tab{
+  font-family:var(--ff-mono);font-size:.7rem;letter-spacing:.08em;
+  padding:.5rem 1.2rem;border-radius:4px;cursor:pointer;
+  background:transparent;border:1px solid var(--border);color:var(--gray2);
+  transition:all .2s;
+}
+.hw-tab.active,.hw-tab:hover{
+  background:rgba(0,230,118,.1);border-color:var(--border2);color:var(--green);
+}
+.hw-panels .hw-panel{display:none}
+.hw-panels .hw-panel.active{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center}
+.hw-svg-wrap{
+  background:var(--card);border:1px solid var(--border2);border-radius:12px;
+  padding:2rem;display:flex;align-items:center;justify-content:center;
+  min-height:300px;position:relative;overflow:hidden;
+}
+.hw-svg-wrap::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 50%,rgba(0,230,118,.05),transparent 70%);
+}
+.hw-svg-wrap svg{width:100%;max-width:340px;height:auto;filter:drop-shadow(0 0 20px rgba(0,230,118,.2))}
+.hw-details h3{font-family:var(--ff-head);font-size:1.6rem;font-weight:800;margin-bottom:.5rem}
+.hw-details .part-num{font-family:var(--ff-mono);font-size:.7rem;color:var(--green);letter-spacing:.1em;margin-bottom:1rem}
+.hw-details p{color:var(--gray2);font-size:.92rem;line-height:1.75;margin-bottom:1.5rem}
+.spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.spec-item{
+  background:var(--bg3);border:1px solid var(--border);border-radius:4px;
+  padding:.6rem .8rem;
+}
+.spec-k{font-family:var(--ff-mono);font-size:.6rem;color:var(--green);text-transform:uppercase;letter-spacing:.08em}
+.spec-v{font-size:.88rem;font-weight:600;color:var(--white);margin-top:.2rem}
+
+/* ═══════════════════════════════════════════════════
+   ENERGY FLOW SECTION
+═══════════════════════════════════════════════════ */
+#energy{background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%)}
+.energy-flow{
+  display:flex;align-items:center;justify-content:center;
+  gap:0;flex-wrap:wrap;margin-top:3rem;padding:2rem;
+  background:var(--card);border:1px solid var(--border2);border-radius:8px;
+  position:relative;
+}
+.energy-node{
+  display:flex;flex-direction:column;align-items:center;
+  padding:1.5rem 1rem;min-width:120px;text-align:center;
+  position:relative;
+}
+.energy-icon{
+  width:64px;height:64px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;margin-bottom:.75rem;
+  border:2px solid var(--border2);
+  position:relative;
+}
+.energy-icon::after{
+  content:'';position:absolute;inset:-4px;border-radius:50%;
+  border:1px dashed rgba(0,230,118,.2);
+  animation:spin 8s linear infinite;
+}
+.energy-node-name{font-family:var(--ff-mono);font-size:.7rem;font-weight:500;color:var(--white);letter-spacing:.05em}
+.energy-node-sub{font-size:.65rem;color:var(--gray);margin-top:.2rem}
+.energy-arrow{
+  font-size:1.4rem;color:var(--amber);padding:0 .5rem;
+  animation:pulse-arrow 1.5s ease-in-out infinite;
+  flex-shrink:0;
+}
+.energy-metrics{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:1rem;margin-top:2rem;
+}
+.energy-metric{
+  background:var(--bg3);border:1px solid var(--border);border-radius:6px;
+  padding:1.2rem;
+}
+.em-val{font-family:var(--ff-head);font-size:1.8rem;font-weight:800;color:var(--amber)}
+.em-key{font-family:var(--ff-mono);font-size:.65rem;color:var(--gray2);letter-spacing:.1em;text-transform:uppercase;margin-top:.3rem}
+
+/* ═══════════════════════════════════════════════════
+   SUSTAINABILITY MODULES
+═══════════════════════════════════════════════════ */
+#sustainability{background:var(--bg2)}
+.module-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:1.5rem;margin-top:3rem;
+}
+.module-card{
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:1.8rem;transition:all .3s;position:relative;overflow:hidden;
+  cursor:pointer;
+}
+.module-card::before{
+  content:'';position:absolute;inset:0;opacity:0;transition:opacity .3s;
+  background:radial-gradient(circle at 30% 30%,rgba(0,230,118,.08),transparent 60%);
+}
+.module-card:hover::before{opacity:1}
+.module-card:hover{transform:translateY(-4px);border-color:var(--border2);box-shadow:var(--glow)}
+.module-icon{
+  width:48px;height:48px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;margin-bottom:1.2rem;
+}
+.module-tag{
+  font-family:var(--ff-mono);font-size:.6rem;letter-spacing:.1em;
+  padding:.2rem .6rem;border-radius:3px;
+  margin-bottom:.8rem;display:inline-block;text-transform:uppercase;
+}
+.module-title{font-family:var(--ff-head);font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
+.module-desc{font-size:.85rem;color:var(--gray2);line-height:1.65;margin-bottom:1rem}
+.module-return{
+  font-family:var(--ff-mono);font-size:.78rem;
+  color:var(--green);border-top:1px solid var(--border);
+  padding-top:.75rem;margin-top:.75rem;
+}
+.module-steps{list-style:none;margin-top:.8rem}
+.module-steps li{
+  font-size:.8rem;color:var(--gray2);padding:.3rem 0;
+  border-bottom:1px solid rgba(255,255,255,.04);
+  display:flex;align-items:flex-start;gap:.5rem;
+}
+.module-steps li::before{content:'›';color:var(--green);flex-shrink:0}
+
+/* ═══════════════════════════════════════════════════
+   COMPARISON CHART
+═══════════════════════════════════════════════════ */
+.comparison-wrap{margin-top:3rem}
+.chart-bars{display:flex;flex-direction:column;gap:1.2rem}
+.chart-row{display:grid;grid-template-columns:180px 1fr 60px;gap:1rem;align-items:center}
+.chart-label{font-family:var(--ff-mono);font-size:.72rem;color:var(--gray2);text-align:right}
+.chart-track{background:rgba(255,255,255,.05);border-radius:2px;height:28px;overflow:hidden;position:relative}
+.chart-bar{
+  height:100%;border-radius:2px;
+  display:flex;align-items:center;padding-left:.8rem;
+  font-family:var(--ff-mono);font-size:.7rem;font-weight:500;color:#000;
+  transition:width 1.2s cubic-bezier(.16,1,.3,1);
+  width:0;
+}
+.chart-val{font-family:var(--ff-head);font-size:1rem;font-weight:800;text-align:center}
+
+/* ═══════════════════════════════════════════════════
+   PAPER COMPARISON
+═══════════════════════════════════════════════════ */
+#vs-paper{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%)}
+.vs-table{
+  width:100%;border-collapse:collapse;margin-top:3rem;
+  font-size:.85rem;
+}
+.vs-table th{
+  font-family:var(--ff-mono);font-size:.65rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--green);
+  padding:.9rem 1.2rem;text-align:left;
+  background:var(--card);border-bottom:1px solid var(--border2);
+}
+.vs-table td{
+  padding:.85rem 1.2rem;border-bottom:1px solid var(--border);
+  vertical-align:top;color:var(--gray2);
+  transition:background .2s;
+}
+.vs-table tr:hover td{background:rgba(0,230,118,.03)}
+.vs-table .feat{color:var(--white);font-weight:500}
+.vs-table .ours{color:var(--green2);font-weight:600}
+.vs-table .win{
+  background:rgba(0,230,118,.08);border-radius:3px;
+  padding:.15rem .5rem;color:var(--green);
+  font-family:var(--ff-mono);font-size:.65rem;letter-spacing:.06em;
+}
+.vs-table .neutral{color:var(--amber);font-weight:500}
+.vs-card{
+  background:var(--card);border:1px solid var(--border2);border-radius:8px;
+  padding:2rem;margin-top:2rem;
+}
+.vs-card h3{font-family:var(--ff-head);font-size:1.2rem;margin-bottom:1rem;color:var(--green)}
+.rebuttal{
+  display:flex;flex-direction:column;gap:1rem;margin-top:2rem;
+}
+.rebuttal-item{
+  background:var(--bg3);border-left:3px solid var(--green4);
+  border-radius:0 6px 6px 0;padding:1rem 1.2rem;cursor:pointer;
+  transition:all .2s;
+}
+.rebuttal-item:hover{background:var(--card);border-left-color:var(--green)}
+.rebuttal-q{
+  font-family:var(--ff-mono);font-size:.78rem;color:var(--amber);
+  margin-bottom:.6rem;font-weight:500;
+}
+.rebuttal-a{font-size:.85rem;color:var(--gray2);line-height:1.7;display:none}
+.rebuttal-item.open .rebuttal-a{display:block}
+.rebuttal-item.open{border-left-color:var(--green)}
+
+/* ═══════════════════════════════════════════════════
+   BOM TABLE
+═══════════════════════════════════════════════════ */
+#bom{background:var(--bg)}
+.bom-table{
+  width:100%;border-collapse:collapse;margin-top:2rem;font-size:.83rem;
+}
+.bom-table th{
+  font-family:var(--ff-mono);font-size:.62rem;letter-spacing:.1em;
+  text-transform:uppercase;padding:.8rem 1rem;background:var(--card);
+  border-bottom:1px solid var(--border2);color:var(--green);text-align:left;
+}
+.bom-table td{
+  padding:.7rem 1rem;border-bottom:1px solid var(--border);color:var(--gray2);
+  transition:background .2s;
+}
+.bom-table tr:hover td{background:rgba(0,230,118,.03)}
+.bom-table .component{color:var(--white);font-weight:500}
+.bom-table .cost{
+  font-family:var(--ff-mono);color:var(--amber);font-weight:500;text-align:right;
+}
+.bom-table .total-row td{
+  background:var(--green3);color:var(--white);font-weight:700;
+  font-family:var(--ff-head);
+}
+.bom-table .total-row .cost{color:var(--amber);font-size:1.05rem}
+
+/* ═══════════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════════ */
+footer{
+  border-top:1px solid var(--border);padding:3rem 2rem;
+  text-align:center;background:var(--bg);position:relative;z-index:1;
+}
+.footer-logo{
+  font-family:var(--ff-head);font-size:1.4rem;font-weight:800;
+  color:var(--green);margin-bottom:.5rem;letter-spacing:.05em;
+}
+.footer-sub{font-family:var(--ff-mono);font-size:.7rem;color:var(--gray);letter-spacing:.1em;margin-bottom:1.5rem}
+.footer-author{
+  font-size:.85rem;color:var(--gray2);
+}
+.footer-author strong{color:var(--white)}
+
+/* ═══════════════════════════════════════════════════
+   KEYFRAMES
+═══════════════════════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes floatChip{
+  0%,100%{opacity:.7;transform:translateY(0)}
+  50%{opacity:1;transform:translateY(-8px)}
+}
+@keyframes pulse-arrow{
+  0%,100%{opacity:.5;transform:scaleX(1)}
+  50%{opacity:1;transform:scaleX(1.1)}
+}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes glow-pulse{
+  0%,100%{box-shadow:0 0 20px rgba(0,230,118,.2)}
+  50%{box-shadow:0 0 40px rgba(0,230,118,.5)}
+}
+@keyframes dash{
+  to{stroke-dashoffset:-20}
+}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════ */
+@media(max-width:768px){
+  .nn-wrapper{grid-template-columns:1fr}
+  .hw-panels .hw-panel.active{grid-template-columns:1fr}
+  .chart-row{grid-template-columns:120px 1fr 50px}
+  .nav-links{display:none}
+  .vs-table{display:block;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ANIMATED CIRCUIT BACKGROUND -->
+<canvas id="circuit-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⬡ CROP<span>GUARDIAN</span></div>
+  <ul class="nav-links">
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#neural">Neural Net</a></li>
+    <li><a href="#hardware">Hardware</a></li>
+    <li><a href="#energy">Energy</a></li>
+    <li><a href="#sustainability">Add-Ons</a></li>
+    <li><a href="#vs-paper">vs Paper</a></li>
+  </ul>
+  <span class="nav-badge">Sustainathon 2026</span>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">Dual ESP32 Precision Agriculture Platform</div>
+  <h1 class="hero-title">
+    CROP<span class="accent">GUARDIAN</span>
+  </h1>
+  <p class="hero-subtitle">
+    The world's most affordable precision agriculture system — combining
+    <strong>plant electrophysiology</strong>, <strong>edge AI</strong>,
+    <strong>renewable energy</strong> and <strong>financial intelligence</strong>
+    into a Rs 2,499 device for Assam's 2.3 million smallholder farmers.
+  </p>
+  <div class="hero-cta">
+    <a href="#architecture" class="btn btn-primary">Explore Architecture →</a>
+    <a href="#neural" class="btn btn-ghost">See Neural Network</a>
+  </div>
+  <div class="hero-stats">
+    <div><div class="hero-stat-num" data-count="89">0</div><div class="hero-stat-label">% Sustainability Score</div></div>
+    <div><div class="hero-stat-num" data-count="45">0</div><div class="hero-stat-label">% Water Saved / Cycle</div></div>
+    <div><div class="hero-stat-num" data-count="92">0</div><div class="hero-stat-label">% Neural Net Accuracy</div></div>
+    <div><div class="hero-stat-num" data-count="11">0</div><div class="hero-stat-label">× ROI in 9 Months</div></div>
+    <div><div class="hero-stat-num" data-count="6">0</div><div class="hero-stat-label">Hrs Drought Early Warning</div></div>
+  </div>
+
+  <!-- floating chips -->
+  <div class="hero-chip chip1">ESP32 #1 · C++ / FreeRTOS</div>
+  <div class="hero-chip chip2">ADS1115 · 16-bit · 860SPS</div>
+  <div class="hero-chip chip3">Neural Net · 23µs Inference</div>
+  <div class="hero-chip chip4">R²=0.87 · LinReg · Flask</div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">The Challenge</div>
+      <h2 class="section-title">Six Problems.<br>One Device.</h2>
+      <p class="section-desc">Assam rice farmers lose Rs 12,400 per acre annually. Every single root cause is addressed by Crop Guardian.</p>
+    </div>
+    <div class="problem-grid reveal">
+      <div class="problem-card">
+        <div class="problem-num">500L</div>
+        <div class="problem-title">Flood Irrigation Waste</div>
+        <div class="problem-desc">Traditional flooding delivers 500 L/cycle regardless of plant need — 45% is wasted. Brahmaputra salinisation worsens yearly.</div>
+        <div class="problem-arrow">Crop Guardian → 275 L/cycle ↓45% →</div>
+      </div>
+      <div class="problem-card">
+        <div class="problem-num">+2.1kg</div>
+        <div class="problem-title">Diesel CO₂ Daily</div>
+        <div class="problem-desc">Diesel pumps emit 2.1 kg CO₂/acre/day while costing Rs 1,800/week — a double penalty on farmers and the environment.</div>
+        <div class="problem-arrow">Crop Guardian → −1.7 kg CO₂/day →</div>
+      </div>
+      <div class="problem-card">
+        <div class="problem-num">6 hrs</div>
+        <div class="problem-title">Delayed Crop Detection</div>
+        <div class="problem-desc">Farmers spot wilting 6 hours after stress begins. By then, yield loss is locked in — Rs 4,200/acre per event.</div>
+        <div class="problem-arrow">Crop Guardian → detects 6 hrs early →</div>
+      </div>
+      <div class="problem-card">
+        <div class="problem-num">40%</div>
+        <div class="problem-title">NPK Over-Application</div>
+        <div class="problem-desc">Under financial stress, farmers over-apply fertilisers as insurance. 2,400 T/year enters the Brahmaputra watershed.</div>
+        <div class="problem-arrow">Crop Guardian → financial AI flags it →</div>
+      </div>
+      <div class="problem-card">
+        <div class="problem-num">Rs 1,200</div>
+        <div class="problem-title">Weekly Capital Deficit</div>
+        <div class="problem-desc">Average Rs 1,200 weekly shortfall drives smallholders into moneylender debt traps with 24–36% annual interest rates.</div>
+        <div class="problem-arrow">Crop Guardian → MNRE subsidies →</div>
+      </div>
+      <div class="problem-card">
+        <div class="problem-num">Rs 15K</div>
+        <div class="problem-title">IoT Kit Cost Barrier</div>
+        <div class="problem-desc">Cheapest commercial IoT kits cost Rs 15,000 — 6× beyond reach. No existing product targets the actual median farm income.</div>
+        <div class="problem-arrow">Crop Guardian → Rs 2,499 total →</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">System Design</div>
+      <h2 class="section-title">Five-Layer Architecture</h2>
+      <p class="section-desc">Two ESP32s, each optimised for their exact workload — one for hard-real-time irrigation control, one for weekly financial analytics.</p>
+    </div>
+    <div class="arch-diagram reveal">
+      <div class="arch-layers">
+        <div class="arch-layer">
+          <div class="arch-layer-label">Sensing</div>
+          <div class="arch-blocks">
+            <div class="arch-block sensor"><div class="arch-block-name">Ag/AgCl Leaf Electrodes</div><div class="arch-block-sub">0.1M KCl bridge · Gold-plated</div></div>
+            <div class="arch-block sensor"><div class="arch-block-name">ADS1115 ADC</div><div class="arch-block-sub">16-bit · 860 SPS · 7µV ENOB</div></div>
+            <div class="arch-block sensor"><div class="arch-block-name">DHT22</div><div class="arch-block-sub">Temp ±0.5°C · Hum ±2% RH</div></div>
+            <div class="arch-block sensor"><div class="arch-block-name">BH1750 Lux</div><div class="arch-block-sub">1–65535 lux · I2C 400kHz</div></div>
+            <div class="arch-block sensor"><div class="arch-block-name">Soil Moisture</div><div class="arch-block-sub">Capacitive · Pin32 · 0–100% VWC</div></div>
+          </div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-layer-label">Processing</div>
+          <div class="arch-blocks">
+            <div class="arch-block esp1" style="flex:2"><div class="arch-block-name">ESP32 #1 — Irrigation Brain</div><div class="arch-block-sub">Xtensa LX6 · 240MHz · C++ / FreeRTOS · 4-3-1 Neural Net · Core 0: control loop · Core 1: OTA</div></div>
+            <div class="arch-block esp2" style="flex:2"><div class="arch-block-name">ESP32 #2 — Financial Brain</div><div class="arch-block-sub">MicroPython 1.20 · uasyncio · Weekly epoch (÷604,800s) · ujson POST · 520KB heap · GC 64KB threshold</div></div>
+          </div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-layer-label">Actuation</div>
+          <div class="arch-blocks">
+            <div class="arch-block act"><div class="arch-block-name">ULN2003A Darlington</div><div class="arch-block-sub">GPIO25 · Optoisolation</div></div>
+            <div class="arch-block act"><div class="arch-block-name">Solenoid Valve</div><div class="arch-block-sub">30V · 500mA · 8ms · Latching</div></div>
+            <div class="arch-block act"><div class="arch-block-name">Drip Lines</div><div class="arch-block-sub">275 L/cycle · −45% savings</div></div>
+          </div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-layer-label">Communication</div>
+          <div class="arch-blocks">
+            <div class="arch-block" style="border-color:rgba(206,147,216,.35)"><div class="arch-block-name">WiFi 802.11 b/g/n</div><div class="arch-block-sub">HTTP/1.1 POST · ujson · 192.168.1.100:5000 · 150ms latency</div></div>
+            <div class="arch-block" style="border-color:rgba(206,147,216,.35)"><div class="arch-block-name">ESP-NOW Mesh</div><div class="arch-block-sub">1Mbit/s · 200m LOS · 1% loss · self-healing · no router</div></div>
+          </div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-layer-label">Analytics</div>
+          <div class="arch-blocks">
+            <div class="arch-block" style="border-color:rgba(100,255,218,.3)"><div class="arch-block-name">Flask 2.3.2 Server</div><div class="arch-block-sub">Gunicorn WSGI · 500 sessions</div></div>
+            <div class="arch-block" style="border-color:rgba(100,255,218,.3)"><div class="arch-block-name">scikit-learn LinReg</div><div class="arch-block-sub">OLS · R²=0.87 · β=Rs892/mV</div></div>
+            <div class="arch-block" style="border-color:rgba(100,255,218,.3)"><div class="arch-block-name">Subsidy Engine</div><div class="arch-block-sub">MNRE · Rs 1,095/month alert</div></div>
+            <div class="arch-block" style="border-color:rgba(100,255,218,.3)"><div class="arch-block-name">Chart.js Dashboard</div><div class="arch-block-sub">Jinja2 · 5s refresh · 60fps</div></div>
+          </div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-layer-label">Power</div>
+          <div class="arch-blocks">
+            <div class="arch-block power"><div class="arch-block-name">Solar 6V 1W</div><div class="arch-block-sub">Monocrystalline · MPPT</div></div>
+            <div class="arch-block power"><div class="arch-block-name">TP4056 Charger</div><div class="arch-block-sub">Li-ion MPPT · 80% efficiency</div></div>
+            <div class="arch-block power"><div class="arch-block-name">18650 Battery</div><div class="arch-block-sub">3.7V · 2600mAh · buffer</div></div>
+            <div class="arch-block power" style="border-color:rgba(87,139,47,.5);background:rgba(87,139,47,.12)"><div class="arch-block-name">Bamboo Gasifier</div><div class="arch-block-sub">500°C · 6kWh · 96hr backup</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NEURAL NETWORK -->
+<section id="neural">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Edge AI</div>
+      <h2 class="section-title">4-3-1 Neural Network<br><span style="color:var(--green)">Running on Rs 450 Hardware</span></h2>
+      <p class="section-desc">A feedforward multilayer perceptron trained on 10,000 ICAR cycles, embedded as 12 constant weights in ESP32 flash. Inference: 23 microseconds.</p>
+    </div>
+    <div class="nn-wrapper reveal">
+      <div class="nn-canvas-wrap">
+        <canvas id="nn-canvas" width="500" height="280"></canvas>
+      </div>
+      <div class="nn-info">
+        <div class="nn-spec">
+          <div class="nn-spec-key">Architecture</div>
+          <div class="nn-spec-val">4 → 3 → 1 MLP</div>
+          <div class="nn-spec-desc">4 input neurons (T, S, H, V) · 3 ReLU hidden · 1 sigmoid output. 12 total synaptic weights stored in flash as compile-time constants.</div>
+        </div>
+        <div class="nn-spec">
+          <div class="nn-spec-key">Training</div>
+          <div class="nn-spec-val">10,000 Cycles · Keras / Adam</div>
+          <div class="nn-spec-desc">ICAR Assam agromet (3,200) + Tocklai Tea Station (4,100) + bamboo farmer interviews (2,700). 80/20 stratified split.</div>
+        </div>
+        <div class="nn-spec">
+          <div class="nn-spec-key">Performance</div>
+          <div class="nn-spec-val">92% Accuracy · 23µs Inference</div>
+          <div class="nn-spec-desc">4.2% false-negative · 6.8% false-positive · P>0.75 threshold fires solenoid via GPIO25 in 16ms total end-to-end.</div>
+        </div>
+        <div class="nn-formula">
+<span class="cmt">// Normalise to unit hypercube</span>
+T/=40; S/=1000; H/=100; V/=3;
+<span class="cmt">// ReLU hidden layer</span>
+<span class="kw">float</span> h1=<span class="fn">fmax</span>(0, T*0.23+S*-0.15+H*0.41+V*0.67);
+<span class="kw">float</span> h2=<span class="fn">fmax</span>(0, T*0.31+S*0.78+H*-0.22+V*0.54);
+<span class="kw">float</span> h3=<span class="fn">fmax</span>(0, T*-0.18+S*0.43+H*0.65+V*0.38);
+<span class="cmt">// Sigmoid output probability</span>
+<span class="kw">float</span> risk=1.0/(1.0+<span class="fn">exp</span>(-(h1*1.2+h2*-0.8+h3*0.9)));
+<span class="kw">if</span>(risk > 0.75) <span class="fn">digitalWrite</span>(25, HIGH);</div>
+      </div>
+    </div>
+
+    <!-- input feature descriptions -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:2rem" class="reveal">
+      <div class="nn-spec">
+        <div class="nn-spec-key">Input 1 — Temperature</div>
+        <div class="nn-spec-val">DHT22 · /40 norm</div>
+        <div class="nn-spec-desc">Leaf vapour pressure deficit correlated with transpiration rate. Weight W14 = 0.31 (highest heat stress contribution).</div>
+      </div>
+      <div class="nn-spec">
+        <div class="nn-spec-key">Input 2 — Solar Irradiance</div>
+        <div class="nn-spec-val">BH1750 · /1000 norm</div>
+        <div class="nn-spec-desc">High PAR drives stomatal aperture changes. H2 neuron weight 0.78 — strongest photostress signal.</div>
+      </div>
+      <div class="nn-spec">
+        <div class="nn-spec-key">Input 3 — Humidity</div>
+        <div class="nn-spec-val">DHT22 · /100 norm</div>
+        <div class="nn-spec-desc">Atmospheric buffer against desiccation. H1 weight 0.41 — moderates drying effect of temperature.</div>
+      </div>
+      <div class="nn-spec">
+        <div class="nn-spec-key">Input 4 — Leaf Voltage</div>
+        <div class="nn-spec-val">ADS1115 · /3mV norm</div>
+        <div class="nn-spec-desc">H⁺-ATPase depolarisation signal. Most predictive input — 1.2→1.8 mV rise precedes wilting by 6 hours.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HARDWARE -->
+<section id="hardware" style="background:var(--bg2)">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Components</div>
+      <h2 class="section-title">Physical Hardware</h2>
+      <p class="section-desc">Every component selected for maximum capability at minimum cost. Total Rs 2,499 — field-tested in Assam open paddy conditions.</p>
+    </div>
+    <div class="hw-tabs reveal">
+      <button class="hw-tab active" onclick="showHW('esp32')">ESP32 Dual Core</button>
+      <button class="hw-tab" onclick="showHW('adc')">ADS1115 ADC</button>
+      <button class="hw-tab" onclick="showHW('electrode')">Leaf Electrodes</button>
+      <button class="hw-tab" onclick="showHW('solar')">Solar + Battery</button>
+      <button class="hw-tab" onclick="showHW('valve')">Solenoid Valve</button>
+      <button class="hw-tab" onclick="showHW('gasifier')">Bamboo Gasifier</button>
+    </div>
+    <div class="hw-panels reveal">
+
+      <!-- ESP32 -->
+      <div class="hw-panel active" id="hw-esp32">
+        <div class="hw-svg-wrap">
+          <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
+            <!-- PCB board -->
+            <rect x="20" y="30" width="260" height="160" rx="6" fill="#0a2010" stroke="#1b5e20" stroke-width="1.5"/>
+            <!-- PCB traces -->
+            <line x1="20" y1="80" x2="80" y2="80" stroke="#00e676" stroke-width="0.4" opacity="0.3"/>
+            <line x1="80" y1="80" x2="80" y2="140" stroke="#00e676" stroke-width="0.4" opacity="0.3"/>
+            <line x1="220" y1="80" x2="220" y2="40" stroke="#00e676" stroke-width="0.4" opacity="0.3"/>
+            <line x1="60" y1="160" x2="60" y2="190" stroke="#00e676" stroke-width="0.4" opacity="0.3"/>
+            <!-- chip body -->
+            <rect x="90" y="60" width="120" height="100" rx="4" fill="#1565c0" stroke="#42a5f5" stroke-width="1.5"/>
+            <!-- chip die markings -->
+            <rect x="100" y="70" width="100" height="80" rx="2" fill="#0d47a1"/>
+            <text x="150" y="100" text-anchor="middle" fill="#82b1ff" font-size="11" font-family="DM Mono,monospace" font-weight="bold">ESP32</text>
+            <text x="150" y="114" text-anchor="middle" fill="#42a5f5" font-size="7.5" font-family="DM Mono,monospace">Xtensa LX6 Dual-Core</text>
+            <text x="150" y="126" text-anchor="middle" fill="#42a5f5" font-size="7" font-family="DM Mono,monospace">240 MHz · 520KB SRAM</text>
+            <text x="150" y="138" text-anchor="middle" fill="#69f0ae" font-size="7" font-family="DM Mono,monospace">WiFi 802.11 b/g/n</text>
+            <!-- Pin 1 dot -->
+            <circle cx="96" cy="66" r="2.5" fill="white" opacity="0.6"/>
+            <!-- left pins -->
+            <g fill="#ffd740" stroke="none">
+              <rect x="78" y="68" width="12" height="4" rx="1"/>
+              <rect x="78" y="78" width="12" height="4" rx="1"/>
+              <rect x="78" y="88" width="12" height="4" rx="1"/>
+              <rect x="78" y="98" width="12" height="4" rx="1"/>
+              <rect x="78" y="108" width="12" height="4" rx="1"/>
+              <rect x="78" y="118" width="12" height="4" rx="1"/>
+              <rect x="78" y="128" width="12" height="4" rx="1"/>
+              <rect x="78" y="138" width="12" height="4" rx="1"/>
+            </g>
+            <!-- right pins -->
+            <g fill="#ffd740" stroke="none">
+              <rect x="210" y="68" width="12" height="4" rx="1"/>
+              <rect x="210" y="78" width="12" height="4" rx="1"/>
+              <rect x="210" y="88" width="12" height="4" rx="1"/>
+              <rect x="210" y="98" width="12" height="4" rx="1"/>
+              <rect x="210" y="108" width="12" height="4" rx="1"/>
+              <rect x="210" y="118" width="12" height="4" rx="1"/>
+              <rect x="210" y="128" width="12" height="4" rx="1"/>
+              <rect x="210" y="138" width="12" height="4" rx="1"/>
+            </g>
+            <!-- Antenna -->
+            <rect x="230" y="35" width="30" height="8" rx="2" fill="#37474f" stroke="#607d8b" stroke-width="1"/>
+            <path d="M232 35 L232 20 L258 20 L258 35" fill="none" stroke="#90a4ae" stroke-width="1.5"/>
+            <text x="245" y="17" text-anchor="middle" fill="#90a4ae" font-size="7" font-family="DM Mono,monospace">WiFi</text>
+            <!-- USB port -->
+            <rect x="40" y="170" width="28" height="14" rx="2" fill="#263238" stroke="#607d8b" stroke-width="1"/>
+            <text x="54" y="179" text-anchor="middle" fill="#90a4ae" font-size="6" font-family="DM Mono,monospace">USB</text>
+            <!-- Reset button -->
+            <circle cx="240" cy="170" r="8" fill="#37474f" stroke="#607d8b" stroke-width="1"/>
+            <circle cx="240" cy="170" r="4" fill="#546e7a"/>
+            <text x="240" y="185" text-anchor="middle" fill="#90a4ae" font-size="6" font-family="DM Mono,monospace">RST</text>
+            <!-- GPIO25 label -->
+            <text x="66" y="108" text-anchor="end" fill="#69f0ae" font-size="6" font-family="DM Mono,monospace">GPIO25</text>
+            <text x="66" y="118" text-anchor="end" fill="#69f0ae" font-size="6" font-family="DM Mono,monospace">GPIO34</text>
+            <!-- Glow effect -->
+            <ellipse cx="150" cy="110" rx="60" ry="50" fill="rgba(21,101,192,0.15)"/>
+          </svg>
+        </div>
+        <div class="hw-details">
+          <div class="part-num">ESPRESSIF ESP32-WROOM-32</div>
+          <h3>Dual-Core Microcontroller</h3>
+          <p>The heart of Crop Guardian. Two independent Xtensa LX6 cores at 240 MHz — Core 0 runs the 5Hz neural inference loop in bare-metal C++; Core 1 handles WiFi and OTA updates. The dual-core architecture guarantees <16ms relay latency while maintaining full WiFi connectivity.</p>
+          <div class="spec-grid">
+            <div class="spec-item"><div class="spec-k">CPU</div><div class="spec-v">Xtensa LX6 × 2</div></div>
+            <div class="spec-item"><div class="spec-k">Clock</div><div class="spec-v">240 MHz</div></div>
+            <div class="spec-item"><div class="spec-k">SRAM</div><div class="spec-v">520 KB</div></div>
+            <div class="spec-item"><div class="spec-k">Flash</div><div class="spec-v">4 MB (OTA)</div></div>
+            <div class="spec-item"><div class="spec-k">WiFi</div><div class="spec-v">802.11 b/g/n</div></div>
+            <div class="spec-item"><div class="spec-k">Cost</div><div class="spec-v">Rs 450 each</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADS1115 -->
+      <div class="hw-panel" id="hw-adc">
+        <div class="hw-svg-wrap">
+          <svg viewBox="0 0 280 200" xmlns="http://www.w3.org/2000/svg">
+            <rect x="30" y="40" width="220" height="130" rx="4" fill="#0a1929" stroke="#1565c0" stroke-width="1.2"/>
+            <!-- Chip body -->
+            <rect x="80" y="65" width="120" height="80" rx="3" fill="#1a237e" stroke="#5c6bc0" stroke-width="1.2"/>
+            <circle cx="86" cy="71" r="2.5" fill="white" opacity="0.5"/>
+            <text x="140" y="100" text-anchor="middle" fill="#82b1ff" font-size="12" font-family="DM Mono,monospace" font-weight="bold">ADS1115</text>
+            <text x="140" y="114" text-anchor="middle" fill="#5c6bc0" font-size="7.5" font-family="DM Mono,monospace">16-Bit Delta-Sigma ADC</text>
+            <text x="140" y="128" text-anchor="middle" fill="#42a5f5" font-size="7" font-family="DM Mono,monospace">860 SPS · I2C · 7µV ENOB</text>
+            <!-- Pins top/bottom -->
+            <g fill="#ffd740">
+              <rect x="90" y="53" width="8" height="12" rx="1"/>
+              <rect x="106" y="53" width="8" height="12" rx="1"/>
+              <rect x="122" y="53" width="8" height="12" rx="1"/>
+              <rect x="138" y="53" width="8" height="12" rx="1"/>
+              <rect x="90" y="145" width="8" height="12" rx="1"/>
+              <rect x="106" y="145" width="8" height="12" rx="1"/>
+              <rect x="122" y="145" width="8" height="12" rx="1"/>
+              <rect x="138" y="145" width="8" height="12" rx="1"/>
+            </g>
+            <!-- Labels -->
+            <text x="94" y="51" fill="#90a4ae" font-size="6" text-anchor="middle" font-family="DM Mono,monospace">AIN0</text>
+            <text x="110" y="51" fill="#90a4ae" font-size="6" text-anchor="middle" font-family="DM Mono,monospace">AIN1</text>
+            <text x="126" y="51" fill="#90a4ae" font-size="6" text-anchor="middle" font-family="DM Mono,monospace">AIN2</text>
+            <text x="142" y="51" fill="#90a4ae" font-size="6" text-anchor="middle" font-family="DM Mono,monospace">AIN3</text>
+            <text x="94" y="170" fill="#69f0ae" font-size="6" text-anchor="middle" font-family="DM Mono,monospace">SDA</text>
+            <text x="110" y="170" fill="#69f0ae" font-size="6" text-anchor="middle" font-family="DM Mono,monospace">SCL</text>
+            <text x="126" y="170" fill="#90a4ae" font-size="6" text-anchor="middle" font-family="DM Mono,monospace">GND</text>
+            <text x="142" y="170" fill="#ffb300" font-size="6" text-anchor="middle" font-family="DM Mono,monospace">VCC</text>
+            <!-- Leaf signal arrow -->
+            <path d="M40 80 L80 100" fill="none" stroke="#ffd740" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowhead)"/>
+            <text x="37" y="78" fill="#ffd740" font-size="7" text-anchor="end" font-family="DM Mono,monospace">1.8mV leaf signal</text>
+            <defs>
+              <marker id="arrowhead" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L6,3 z" fill="#ffd740"/>
+              </marker>
+            </defs>
+          </svg>
+        </div>
+        <div class="hw-details">
+          <div class="part-num">TEXAS INSTRUMENTS ADS1115</div>
+          <h3>16-Bit Delta-Sigma ADC</h3>
+          <p>The critical interface between plant biology and digital computation. At 860 samples/second with 7 µV effective resolution, it resolves the 600 µV stress transition in leaf potential that precedes drought by 6 hours — a signal invisible to any 12-bit ADC.</p>
+          <div class="spec-grid">
+            <div class="spec-item"><div class="spec-k">Resolution</div><div class="spec-v">16-bit delta-sigma</div></div>
+            <div class="spec-item"><div class="spec-k">Sample Rate</div><div class="spec-v">860 SPS max</div></div>
+            <div class="spec-item"><div class="spec-k">ENOB</div><div class="spec-v">7 µV effective</div></div>
+            <div class="spec-item"><div class="spec-k">Interface</div><div class="spec-v">I2C · 400kHz</div></div>
+            <div class="spec-item"><div class="spec-k">Channels</div><div class="spec-v">4 diff. / 8 single</div></div>
+            <div class="spec-item"><div class="spec-k">Cost</div><div class="spec-v">Rs 80</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ELECTRODE -->
+      <div class="hw-panel" id="hw-electrode">
+        <div class="hw-svg-wrap">
+          <svg viewBox="0 0 280 220" xmlns="http://www.w3.org/2000/svg">
+            <!-- Leaf shape -->
+            <path d="M140,180 Q90,160 70,120 Q50,80 90,55 Q120,35 155,50 Q195,65 200,110 Q205,150 140,180Z"
+                  fill="#1b5e20" stroke="#43a047" stroke-width="1.5"/>
+            <!-- Leaf veins -->
+            <path d="M140,175 L140,60" fill="none" stroke="#a5d6a7" stroke-width="1" opacity="0.7"/>
+            <path d="M140,120 Q110,105 95,90" fill="none" stroke="#a5d6a7" stroke-width="0.8" opacity="0.5"/>
+            <path d="M140,120 Q165,108 180,95" fill="none" stroke="#a5d6a7" stroke-width="0.8" opacity="0.5"/>
+            <path d="M140,145 Q115,133 100,122" fill="none" stroke="#a5d6a7" stroke-width="0.8" opacity="0.5"/>
+            <path d="M140,145 Q162,135 175,125" fill="none" stroke="#a5d6a7" stroke-width="0.8" opacity="0.5"/>
+            <!-- Electrode 1 -->
+            <circle cx="108" cy="110" r="10" fill="#ffd700" stroke="#b8860b" stroke-width="1.5"/>
+            <circle cx="108" cy="110" r="5" fill="#fff9c4" opacity="0.8"/>
+            <rect x="104" y="100" width="8" height="12" rx="1" fill="#b8860b"/>
+            <!-- Electrode 2 -->
+            <circle cx="170" cy="115" r="10" fill="#ffd700" stroke="#b8860b" stroke-width="1.5"/>
+            <circle cx="170" cy="115" r="5" fill="#fff9c4" opacity="0.8"/>
+            <rect x="166" y="105" width="8" height="12" rx="1" fill="#b8860b"/>
+            <!-- Wires to ADC -->
+            <path d="M108,100 L108,40 L50,40" fill="none" stroke="#ffd740" stroke-width="1.5" stroke-dasharray="4,2"/>
+            <path d="M170,105 L170,30 L50,30" fill="none" stroke="#c0c0c0" stroke-width="1.5" stroke-dasharray="4,2"/>
+            <!-- ADC box -->
+            <rect x="10" y="18" width="60" height="34" rx="3" fill="#1a237e" stroke="#42a5f5" stroke-width="1"/>
+            <text x="40" y="33" text-anchor="middle" fill="#82b1ff" font-size="8" font-family="DM Mono,monospace" font-weight="bold">ADS1115</text>
+            <text x="40" y="44" text-anchor="middle" fill="#42a5f5" font-size="6" font-family="DM Mono,monospace">AIN0+/AIN0-</text>
+            <!-- Voltage indicator -->
+            <rect x="195" y="60" width="75" height="50" rx="4" fill="#0a1929" stroke="#ffd740" stroke-width="1"/>
+            <text x="232" y="78" text-anchor="middle" fill="#ffd740" font-size="9" font-family="DM Mono,monospace">1.83 mV</text>
+            <text x="232" y="91" text-anchor="middle" fill="#ff5252" font-size="7.5" font-family="DM Mono,monospace">STRESS ↑</text>
+            <text x="232" y="103" text-anchor="middle" fill="#90a4ae" font-size="6" font-family="DM Mono,monospace">threshold: 1.8mV</text>
+            <!-- KCl label -->
+            <text x="140" y="200" text-anchor="middle" fill="#a5d6a7" font-size="8" font-family="DM Mono,monospace">0.1M KCl electrolyte bridge</text>
+          </svg>
+        </div>
+        <div class="hw-details">
+          <div class="part-num">Ag/AgCl GOLD-PLATED LEAF CLIPS</div>
+          <h3>Plant Electrophysiology Interface</h3>
+          <p>Gold-plated silver/silver-chloride electrodes clipped to a representative leaf with a 0.1 molar KCl electrolyte bridge. The bridge stabilises the half-cell potential, preventing electrode polarisation over multi-day deployment — eliminating the Faraday cage requirement of lab instruments.</p>
+          <div class="spec-grid">
+            <div class="spec-item"><div class="spec-k">Material</div><div class="spec-v">Ag/AgCl Gold-plated</div></div>
+            <div class="spec-item"><div class="spec-k">Electrolyte</div><div class="spec-v">0.1M KCl bridge</div></div>
+            <div class="spec-item"><div class="spec-k">Resting signal</div><div class="spec-v">~1.2 mV (healthy)</div></div>
+            <div class="spec-item"><div class="spec-k">Stress signal</div><div class="spec-v">1.8–2.5 mV</div></div>
+            <div class="spec-item"><div class="spec-k">Warning window</div><div class="spec-v">6 hours pre-wilting</div></div>
+            <div class="spec-item"><div class="spec-k">Cost</div><div class="spec-v">Rs 50</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SOLAR + BATTERY -->
+      <div class="hw-panel" id="hw-solar">
+        <div class="hw-svg-wrap">
+          <svg viewBox="0 0 300 210" xmlns="http://www.w3.org/2000/svg">
+            <!-- Solar panel -->
+            <rect x="10" y="10" width="130" height="90" rx="4" fill="#1a237e" stroke="#3949ab" stroke-width="1.5"/>
+            <!-- Solar cells grid -->
+            <g fill="#283593" stroke="#5c6bc0" stroke-width="0.5">
+              <rect x="16" y="16" width="27" height="27" rx="1"/>
+              <rect x="47" y="16" width="27" height="27" rx="1"/>
+              <rect x="78" y="16" width="27" height="27" rx="1"/>
+              <rect x="109" y="16" width="26" height="27" rx="1"/>
+              <rect x="16" y="47" width="27" height="27" rx="1"/>
+              <rect x="47" y="47" width="27" height="27" rx="1"/>
+              <rect x="78" y="47" width="27" height="27" rx="1"/>
+              <rect x="109" y="47" width="26" height="27" rx="1"/>
+              <rect x="16" y="78" width="27" height="18" rx="1"/>
+              <rect x="47" y="78" width="27" height="18" rx="1"/>
+              <rect x="78" y="78" width="27" height="18" rx="1"/>
+              <rect x="109" y="78" width="26" height="18" rx="1"/>
+            </g>
+            <!-- cell reflections -->
+            <g fill="#90caf9" opacity="0.15">
+              <rect x="30" y="16" width="3" height="27"/>
+              <rect x="61" y="16" width="3" height="27"/>
+              <rect x="92" y="16" width="3" height="27"/>
+              <rect x="30" y="47" width="3" height="27"/>
+            </g>
+            <text x="75" y="108" text-anchor="middle" fill="#90caf9" font-size="9" font-family="DM Mono,monospace">6V · 1W Monocrystalline</text>
+            <!-- TP4056 -->
+            <rect x="155" y="20" width="70" height="40" rx="3" fill="#b71c1c" stroke="#ef5350" stroke-width="1"/>
+            <circle cx="162" cy="27" r="2.5" fill="white" opacity="0.5"/>
+            <text x="190" y="37" text-anchor="middle" fill="white" font-size="9" font-family="DM Mono,monospace" font-weight="bold">TP4056</text>
+            <text x="190" y="50" text-anchor="middle" fill="#ef9a9a" font-size="7" font-family="DM Mono,monospace">MPPT Charger</text>
+            <!-- 18650 battery -->
+            <rect x="155" y="80" width="70" height="100" rx="8" fill="#b71c1c" stroke="#ef5350" stroke-width="1.5"/>
+            <rect x="175" y="74" width="30" height="10" rx="4" fill="#c62828" stroke="#ef5350" stroke-width="1"/>
+            <!-- battery cells indicator -->
+            <rect x="165" y="92" width="50" height="12" rx="2" fill="#4caf50" opacity="0.8"/>
+            <rect x="165" y="108" width="50" height="12" rx="2" fill="#4caf50" opacity="0.8"/>
+            <rect x="165" y="124" width="50" height="12" rx="2" fill="#4caf50" opacity="0.7"/>
+            <rect x="165" y="140" width="40" height="12" rx="2" fill="#4caf50" opacity="0.5"/>
+            <text x="190" y="162" text-anchor="middle" fill="white" font-size="8" font-family="DM Mono,monospace" font-weight="bold">18650</text>
+            <text x="190" y="173" text-anchor="middle" fill="#ef9a9a" font-size="7" font-family="DM Mono,monospace">3.7V · 2600mAh</text>
+            <!-- Sun -->
+            <circle cx="268" cy="30" r="18" fill="#fdd835" opacity="0.9"/>
+            <g stroke="#ffb300" stroke-width="2">
+              <line x1="268" y1="6" x2="268" y2="2"/>
+              <line x1="268" y1="54" x2="268" y2="58"/>
+              <line x1="244" y1="30" x2="240" y2="30"/>
+              <line x1="292" y1="30" x2="296" y2="30"/>
+              <line x1="251" y1="13" x2="248" y2="10"/>
+              <line x1="285" y1="47" x2="288" y2="50"/>
+              <line x1="285" y1="13" x2="288" y2="10"/>
+              <line x1="251" y1="47" x2="248" y2="50"/>
+            </g>
+            <!-- Wire from solar to tp4056 -->
+            <path d="M140 50 L155 40" fill="none" stroke="#ffd740" stroke-width="1.5"/>
+            <!-- Wire from tp4056 to battery -->
+            <path d="M190 60 L190 80" fill="none" stroke="#ffd740" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="hw-details">
+          <div class="part-num">SOLAR + TP4056 + 18650 Li-Ion</div>
+          <h3>Zero-Fossil Power Stack</h3>
+          <p>Monocrystalline panel at 80% coulombic efficiency (TP4056 MPPT) delivers 5–6 Wh daily against 3.5 Wh consumption. 18650 buffer sustains 2 nights without sun. Bamboo gasifier covers the 4-month Assam monsoon period.</p>
+          <div class="spec-grid">
+            <div class="spec-item"><div class="spec-k">Solar Output</div><div class="spec-v">6V · 1W · 5-6 Wh/day</div></div>
+            <div class="spec-item"><div class="spec-k">Charger</div><div class="spec-v">TP4056 · MPPT · 80%</div></div>
+            <div class="spec-item"><div class="spec-k">Battery</div><div class="spec-v">3.7V · 2600mAh</div></div>
+            <div class="spec-item"><div class="spec-k">Consumption</div><div class="spec-v">~3.5 Wh/day</div></div>
+            <div class="spec-item"><div class="spec-k">Backup</div><div class="spec-v">Bamboo · 96hrs</div></div>
+            <div class="spec-item"><div class="spec-k">Fossil dep.</div><div class="spec-v">0%</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VALVE -->
+      <div class="hw-panel" id="hw-valve">
+        <div class="hw-svg-wrap">
+          <svg viewBox="0 0 280 210" xmlns="http://www.w3.org/2000/svg">
+            <!-- valve body -->
+            <rect x="70" y="60" width="140" height="90" rx="6" fill="#546e7a" stroke="#b0bec5" stroke-width="1.5"/>
+            <!-- solenoid coil rings -->
+            <g fill="none" stroke-width="4">
+              <line x1="80" y1="75" x2="80" y2="135" stroke="#b87333" opacity="0.9"/>
+              <line x1="90" y1="75" x2="90" y2="135" stroke="#d4a017" opacity="0.9"/>
+              <line x1="100" y1="75" x2="100" y2="135" stroke="#b87333" opacity="0.9"/>
+              <line x1="110" y1="75" x2="110" y2="135" stroke="#d4a017" opacity="0.9"/>
+              <line x1="120" y1="75" x2="120" y2="135" stroke="#b87333" opacity="0.9"/>
+              <line x1="130" y1="75" x2="130" y2="135" stroke="#d4a017" opacity="0.9"/>
+              <line x1="140" y1="75" x2="140" y2="135" stroke="#b87333" opacity="0.9"/>
+              <line x1="150" y1="75" x2="150" y2="135" stroke="#d4a017" opacity="0.9"/>
+              <line x1="160" y1="75" x2="160" y2="135" stroke="#b87333" opacity="0.9"/>
+              <line x1="170" y1="75" x2="170" y2="135" stroke="#d4a017" opacity="0.9"/>
+              <line x1="180" y1="75" x2="180" y2="135" stroke="#b87333" opacity="0.9"/>
+            </g>
+            <!-- core -->
+            <rect x="100" y="78" width="80" height="54" rx="3" fill="#263238" stroke="#546e7a" stroke-width="1"/>
+            <!-- valve open indicator -->
+            <circle cx="140" cy="105" r="18" fill="#1b5e20" stroke="#43a047" stroke-width="1.5"/>
+            <text x="140" y="101" text-anchor="middle" fill="#69f0ae" font-size="7" font-family="DM Mono,monospace">OPEN</text>
+            <text x="140" y="112" text-anchor="middle" fill="#a5d6a7" font-size="6" font-family="DM Mono,monospace">275L/cycle</text>
+            <!-- water pipe -->
+            <rect x="10" y="90" width="60" height="30" rx="4" fill="#1565c0" stroke="#42a5f5" stroke-width="1.5"/>
+            <rect x="210" y="90" width="60" height="30" rx="4" fill="#1565c0" stroke="#42a5f5" stroke-width="1.5"/>
+            <!-- water flow droplets -->
+            <g fill="#29b6f6" opacity="0.7">
+              <ellipse cx="235" cy="100" rx="4" ry="6"/>
+              <ellipse cx="248" cy="103" rx="3" ry="5"/>
+              <ellipse cx="260" cy="99" rx="3" ry="5"/>
+            </g>
+            <!-- ULN2003A -->
+            <rect x="85" y="165" width="60" height="30" rx="3" fill="#37474f" stroke="#607d8b" stroke-width="1"/>
+            <text x="115" y="178" text-anchor="middle" fill="white" font-size="8" font-family="DM Mono,monospace" font-weight="bold">ULN2003A</text>
+            <text x="115" y="189" text-anchor="middle" fill="#90a4ae" font-size="6.5" font-family="DM Mono,monospace">Darlington Array</text>
+            <!-- GPIO25 wire -->
+            <path d="M145 165 L145 150 L175 150 L175 120" fill="none" stroke="#69f0ae" stroke-width="1.5" stroke-dasharray="4,2"/>
+            <text x="180" y="148" fill="#69f0ae" font-size="7" font-family="DM Mono,monospace">GPIO25 3.3V</text>
+            <!-- 30V supply -->
+            <text x="30" y="88" fill="#ff5252" font-size="7.5" text-anchor="middle" font-family="DM Mono,monospace">30V DC</text>
+          </svg>
+        </div>
+        <div class="hw-details">
+          <div class="part-num">30V 500mA LATCHING SOLENOID + ULN2003A</div>
+          <h3>Precision Actuation System</h3>
+          <p>Latching solenoid valve (8ms armature close) driven by ULN2003A Darlington array — which optically isolates the 3.3V ESP32 logic from the 30V inductive solenoid load. This prevents EMI from destroying the ESP32. Total ADC-to-valve latency: 16ms.</p>
+          <div class="spec-grid">
+            <div class="spec-item"><div class="spec-k">Voltage</div><div class="spec-v">30V DC</div></div>
+            <div class="spec-item"><div class="spec-k">Current</div><div class="spec-v">500mA</div></div>
+            <div class="spec-item"><div class="spec-k">Open time</div><div class="spec-v">8 ms</div></div>
+            <div class="spec-item"><div class="spec-k">Total latency</div><div class="spec-v">16 ms</div></div>
+            <div class="spec-item"><div class="spec-k">Type</div><div class="spec-v">Latching (no hold)</div></div>
+            <div class="spec-item"><div class="spec-k">Cost</div><div class="spec-v">Rs 250 + Rs 30</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GASIFIER -->
+      <div class="hw-panel" id="hw-gasifier">
+        <div class="hw-svg-wrap">
+          <svg viewBox="0 0 280 220" xmlns="http://www.w3.org/2000/svg">
+            <!-- Gasifier vessel -->
+            <rect x="80" y="20" width="120" height="150" rx="10" fill="#33691e" stroke="#8bc34a" stroke-width="1.8"/>
+            <!-- Chamber inner -->
+            <rect x="90" y="35" width="100" height="120" rx="6" fill="#1b5e20"/>
+            <!-- Bamboo stalks inside -->
+            <g fill="#558b2f" stroke="#689f38" stroke-width="0.8">
+              <rect x="100" y="50" width="12" height="80" rx="4"/>
+              <rect x="118" y="55" width="10" height="75" rx="4"/>
+              <rect x="134" y="48" width="12" height="82" rx="4"/>
+              <rect x="152" y="52" width="10" height="78" rx="4"/>
+              <rect x="168" y="56" width="10" height="74" rx="4"/>
+            </g>
+            <!-- Bamboo nodes -->
+            <g fill="#689f38">
+              <rect x="100" y="80" width="12" height="3" rx="1"/>
+              <rect x="118" y="90" width="10" height="3" rx="1"/>
+              <rect x="134" y="75" width="12" height="3" rx="1"/>
+              <rect x="134" y="105" width="12" height="3" rx="1"/>
+            </g>
+            <!-- Heat/fire at bottom -->
+            <path d="M95,160 Q115,140 140,155 Q165,140 185,160 L185,170 L95,170Z" fill="#e65100" opacity="0.7"/>
+            <path d="M100,160 Q120,135 140,148 Q160,135 180,160 L180,165 L100,165Z" fill="#ff8f00" opacity="0.8"/>
+            <!-- Temperature label -->
+            <text x="140" y="185" text-anchor="middle" fill="#ff8f00" font-size="9" font-family="DM Mono,monospace" font-weight="bold">500°C</text>
+            <!-- Syngas output -->
+            <rect x="200" y="50" width="60" height="30" rx="4" fill="#37474f" stroke="#607d8b" stroke-width="1"/>
+            <text x="230" y="62" text-anchor="middle" fill="white" font-size="7.5" font-family="DM Mono,monospace" font-weight="bold">SYNGAS</text>
+            <text x="230" y="74" text-anchor="middle" fill="#90a4ae" font-size="6.5" font-family="DM Mono,monospace">65% CH4 · 6kWh</text>
+            <path d="M200 50 L200 35 L175 35" fill="none" stroke="#ff8f00" stroke-width="1.5"/>
+            <!-- Biochar output -->
+            <rect x="200" y="120" width="65" height="30" rx="4" fill="#3e2723" stroke="#8d6e63" stroke-width="1"/>
+            <text x="232" y="132" text-anchor="middle" fill="#ffb300" font-size="7.5" font-family="DM Mono,monospace" font-weight="bold">BIOCHAR</text>
+            <text x="232" y="144" text-anchor="middle" fill="#a1887f" font-size="6.5" font-family="DM Mono,monospace">1.5kg · CO2 sink</text>
+            <path d="M200 135 L200 150 L175 155" fill="none" stroke="#8d6e63" stroke-width="1.5"/>
+            <!-- Input label -->
+            <text x="140" y="15" text-anchor="middle" fill="#a5d6a7" font-size="8.5" font-family="DM Mono,monospace">5 kg Bamboo Waste</text>
+          </svg>
+        </div>
+        <div class="hw-details">
+          <div class="part-num">DOWNDRAFT BAMBOO GASIFIER</div>
+          <h3>Carbon-Negative Backup Power</h3>
+          <p>Converts bamboo agricultural waste (free, abundant in Assam) through 500°C downdraft gasification. 5kg batch → syngas (LHV 18 MJ/kg) → 6kWh generator output → 96-hour ESP32 backup. Byproduct: 1.5kg biochar that sequesters 2.1kg CO₂/kg when soil-applied.</p>
+          <div class="spec-grid">
+            <div class="spec-item"><div class="spec-k">Feedstock</div><div class="spec-v">5 kg bamboo waste</div></div>
+            <div class="spec-item"><div class="spec-k">Temperature</div><div class="spec-v">500°C downdraft</div></div>
+            <div class="spec-item"><div class="spec-k">Output</div><div class="spec-v">6 kWh · 96hr backup</div></div>
+            <div class="spec-item"><div class="spec-k">Biochar yield</div><div class="spec-v">1.5 kg / batch</div></div>
+            <div class="spec-item"><div class="spec-k">CO₂ seq.</div><div class="spec-v">2.1 kg CO₂/kg</div></div>
+            <div class="spec-item"><div class="spec-k">MNRE income</div><div class="spec-v">Rs 1,095/month</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end hw-panels -->
+  </div>
+</section>
+
+<!-- ENERGY SECTION -->
+<section id="energy">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Power System</div>
+      <h2 class="section-title">Zero-Fossil Energy Stack</h2>
+      <p class="section-desc">From +2.1 kg to -1.7 kg CO₂ per acre per day. The only precision agriculture platform with a net-negative carbon footprint.</p>
+    </div>
+    <div class="energy-flow reveal">
+      <div class="energy-node">
+        <div class="energy-icon" style="background:rgba(253,216,53,.1);border-color:rgba(253,216,53,.4)">☀</div>
+        <div class="energy-node-name">SOLAR</div>
+        <div class="energy-node-sub">6V 1W<br>Mono panel</div>
+      </div>
+      <div class="energy-arrow">→</div>
+      <div class="energy-node">
+        <div class="energy-icon" style="background:rgba(183,28,28,.1);border-color:rgba(183,28,28,.4)">⚡</div>
+        <div class="energy-node-name">TP4056</div>
+        <div class="energy-node-sub">MPPT<br>80% eff.</div>
+      </div>
+      <div class="energy-arrow">→</div>
+      <div class="energy-node">
+        <div class="energy-icon" style="background:rgba(183,28,28,.1);border-color:rgba(183,28,28,.4)">🔋</div>
+        <div class="energy-node-name">18650</div>
+        <div class="energy-node-sub">3.7V 2600mAh<br>Li-ion buffer</div>
+      </div>
+      <div class="energy-arrow">→</div>
+      <div class="energy-node">
+        <div class="energy-icon" style="background:rgba(85,139,47,.15);border-color:rgba(85,139,47,.5)">🎋</div>
+        <div class="energy-node-name">GASIFIER</div>
+        <div class="energy-node-sub">500°C<br>96hr backup</div>
+      </div>
+      <div class="energy-arrow">→</div>
+      <div class="energy-node">
+        <div class="energy-icon" style="background:rgba(21,101,192,.15);border-color:rgba(21,101,192,.5)">⚙</div>
+        <div class="energy-node-name">DC GEN</div>
+        <div class="energy-node-sub">12V brushless<br>6 kWh total</div>
+      </div>
+      <div class="energy-arrow">→</div>
+      <div class="energy-node">
+        <div class="energy-icon" style="background:rgba(0,230,118,.1);border-color:var(--border2)" style="animation:glow-pulse 2s infinite">💻</div>
+        <div class="energy-node-name">ESP32 PAIR</div>
+        <div class="energy-node-sub">3.5 Wh/day<br>~3.3V supply</div>
+      </div>
+    </div>
+    <div class="energy-metrics reveal">
+      <div class="energy-metric"><div class="em-val">−1.7 kg</div><div class="em-key">CO₂ per acre per day (net)</div></div>
+      <div class="energy-metric"><div class="em-val">0%</div><div class="em-key">Fossil Fuel Dependency</div></div>
+      <div class="energy-metric"><div class="em-val">96 hrs</div><div class="em-key">Continuous Backup from 5kg Bamboo</div></div>
+      <div class="energy-metric"><div class="em-val">17,000 T</div><div class="em-key">CO₂ Sequestered at 10K Farms</div></div>
+      <div class="energy-metric"><div class="em-val">Rs 0</div><div class="em-key">Fuel Cost (bamboo waste = free)</div></div>
+      <div class="energy-metric"><div class="em-val">Rs 1,095</div><div class="em-key">Monthly MNRE Biochar Income</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON SECTION -->
+<section id="compare" style="background:var(--bg2)">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Performance</div>
+      <h2 class="section-title">Sustainability Score<br>Breakdown</h2>
+      <p class="section-desc">Measured across five independent dimensions against traditional flood irrigation and modern commercial IoT kits.</p>
+    </div>
+    <div class="comparison-wrap reveal">
+      <div class="chart-bars">
+        <div style="display:grid;grid-template-columns:180px 1fr 100px;gap:1rem;align-items:center;margin-bottom:.5rem">
+          <div></div>
+          <div style="display:flex;gap:1rem;font-family:var(--ff-mono);font-size:.65rem;color:var(--gray)">
+            <span style="display:flex;align-items:center;gap:.3rem"><span style="width:10px;height:10px;background:#ef5350;border-radius:2px;display:inline-block"></span>Traditional</span>
+            <span style="display:flex;align-items:center;gap:.3rem"><span style="width:10px;height:10px;background:#ffa726;border-radius:2px;display:inline-block"></span>Modern IoT</span>
+            <span style="display:flex;align-items:center;gap:.3rem"><span style="width:10px;height:10px;background:#00e676;border-radius:2px;display:inline-block"></span>Crop Guardian</span>
+          </div>
+          <div></div>
+        </div>
+
+        <div class="chart-row"><div class="chart-label">Water Precision</div><div class="chart-track"><div class="chart-bar" data-w="45" style="background:#00e676;width:0%">45%</div></div><div class="chart-val" style="color:var(--green)">↑45%</div></div>
+        <div style="height:.3rem"></div>
+        <div class="chart-row"><div class="chart-label">Water Precision</div><div class="chart-track"><div class="chart-bar" data-w="30" style="background:#ffa726;width:0%">30%</div></div><div class="chart-val" style="color:#ffa726">30%</div></div>
+        <div style="height:.3rem"></div>
+        <div class="chart-row"><div class="chart-label">Water Precision</div><div class="chart-track"><div class="chart-bar" data-w="0" style="background:#ef5350;width:0%">0%</div></div><div class="chart-val" style="color:#ef5350">0%</div></div>
+        <div style="height:1.2rem"></div>
+
+        <div class="chart-row"><div class="chart-label">Carbon Footprint</div><div class="chart-track"><div class="chart-bar" data-w="100" style="background:#00e676;width:0%">−1.7kg/day</div></div><div class="chart-val" style="color:var(--green)">−ve</div></div>
+        <div style="height:.3rem"></div>
+        <div class="chart-row"><div class="chart-label">Carbon Footprint</div><div class="chart-track"><div class="chart-bar" data-w="38" style="background:#ffa726;width:0%">−0.8kg</div></div><div class="chart-val" style="color:#ffa726">mid</div></div>
+        <div style="height:.3rem"></div>
+        <div class="chart-row"><div class="chart-label">Carbon Footprint</div><div class="chart-track"><div class="chart-bar" data-w="100" style="background:#ef5350;width:0%">+2.1kg/day</div></div><div class="chart-val" style="color:#ef5350">+ve</div></div>
+        <div style="height:1.2rem"></div>
+
+        <div class="chart-row"><div class="chart-label">Financial ROI</div><div class="chart-track"><div class="chart-bar" data-w="91" style="background:#00e676;width:0%">9 months</div></div><div class="chart-val" style="color:var(--green)">11×</div></div>
+        <div style="height:.3rem"></div>
+        <div class="chart-row"><div class="chart-label">Financial ROI</div><div class="chart-track"><div class="chart-bar" data-w="50" style="background:#ffa726;width:0%">2–3 years</div></div><div class="chart-val" style="color:#ffa726">3×</div></div>
+        <div style="height:.3rem"></div>
+        <div class="chart-row"><div class="chart-label">Financial ROI</div><div class="chart-track"><div class="chart-bar" data-w="5" style="background:#ef5350;width:0%">none</div></div><div class="chart-val" style="color:#ef5350">neg</div></div>
+        <div style="height:1.2rem"></div>
+
+        <div class="chart-row" style="background:rgba(0,230,118,.04);border-radius:4px;padding:.3rem 0"><div class="chart-label" style="color:var(--green);font-weight:bold">COMPOSITE SCORE</div><div class="chart-track"><div class="chart-bar" data-w="89" style="background:linear-gradient(90deg,#00e676,#69f0ae);width:0%;color:#000;font-weight:bold">89%</div></div><div class="chart-val" style="color:var(--green);font-size:1.4rem">89%</div></div>
+        <div style="height:.3rem"></div>
+        <div class="chart-row"><div class="chart-label">COMPOSITE SCORE</div><div class="chart-track"><div class="chart-bar" data-w="58" style="background:#ffa726;width:0%">58%</div></div><div class="chart-val" style="color:#ffa726">58%</div></div>
+        <div style="height:.3rem"></div>
+        <div class="chart-row"><div class="chart-label">COMPOSITE SCORE</div><div class="chart-track"><div class="chart-bar" data-w="22" style="background:#ef5350;width:0%">22%</div></div><div class="chart-val" style="color:#ef5350">22%</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SUSTAINABILITY MODULES -->
+<section id="sustainability">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Modular Expansion</div>
+      <h2 class="section-title">Four Add-On Modules</h2>
+      <p class="section-desc">Crop Guardian is a platform, not just a device. Each add-on is independently deployable, financially self-sustaining from day one, and uses waste as its fuel.</p>
+    </div>
+    <div class="module-grid reveal">
+
+      <div class="module-card" onclick="this.classList.toggle('expanded')">
+        <div class="module-icon" style="background:rgba(0,105,92,.2)">♻</div>
+        <div class="module-tag" style="background:rgba(0,105,92,.15);color:var(--teal);border:1px solid rgba(100,255,218,.2)">Module 01</div>
+        <div class="module-title">Carbon Credit Marketplace</div>
+        <div class="module-desc">ESP32 #2 logs each biochar batch weight. Smart contract mints verified carbon tokens sold on the MNRE/Verra marketplace — generating passive income without changing farm operations.</div>
+        <div class="module-return">→ Rs 1,095 / month passive income per farm</div>
+        <ul class="module-steps">
+          <li>Gasifier produces 1.5 kg biochar daily</li>
+          <li>ESP32 #2 logs weight to blockchain ledger</li>
+          <li>MNRE rate: Rs 2/kg → Rs 90/day</li>
+          <li>Verified credits tradeable on Verra carbon market</li>
+        </ul>
+      </div>
+
+      <div class="module-card" onclick="this.classList.toggle('expanded')">
+        <div class="module-icon" style="background:rgba(13,71,161,.2)">⚡</div>
+        <div class="module-tag" style="background:rgba(13,71,161,.15);color:var(--blue);border:1px solid rgba(64,196,255,.2)">Module 02</div>
+        <div class="module-title">Community Solar Micro-Grid</div>
+        <div class="module-desc">Farms share surplus solar generation via ESP-NOW peer-to-peer protocol. No central router needed. Village hub aggregates energy and issues digital credit vouchers to exporting farms.</div>
+        <div class="module-return">→ Rs 3.50/kWh net metering credit · 12 kWh shared daily</div>
+        <ul class="module-steps">
+          <li>Each farm exports surplus via ESP-NOW at 1Mbit/s</li>
+          <li>Village relay hub aggregates and routes power</li>
+          <li>50-farm village: 12 kWh shared per day</li>
+          <li>Digital credit wallet redeemable at supply store</li>
+        </ul>
+      </div>
+
+      <div class="module-card" onclick="this.classList.toggle('expanded')">
+        <div class="module-icon" style="background:rgba(21,101,192,.15)">💧</div>
+        <div class="module-tag" style="background:rgba(2,136,209,.12);color:#4fc3f7;border:1px solid rgba(79,195,247,.2)">Module 03</div>
+        <div class="module-title">Rainwater Harvesting System</div>
+        <div class="module-desc">BMP280 barometric pressure sensor detects the 0.5 hPa pressure drop of incoming rain. ESP32 #1 opens a dedicated collection valve within 2 seconds — long before the first drop falls on soil.</div>
+        <div class="module-return">→ 4,800 L saved per monsoon season per farm</div>
+        <ul class="module-steps">
+          <li>BMP280 detects pressure drop → rain alert</li>
+          <li>Collection valve opens in &lt;2 seconds</li>
+          <li>Float sensor in storage tank → auto-stop</li>
+          <li>80L/rain event · 60 events/monsoon = 4,800L</li>
+        </ul>
+      </div>
+
+      <div class="module-card" onclick="this.classList.toggle('expanded')">
+        <div class="module-icon" style="background:rgba(230,81,0,.15)">🌾</div>
+        <div class="module-tag" style="background:rgba(230,81,0,.12);color:#ffb74d;border:1px solid rgba(255,183,77,.2)">Module 04</div>
+        <div class="module-title">Biogas from Rice Straw</div>
+        <div class="module-desc">Rice straw + cow dung in an anaerobic digester produces biogas (65% methane) instead of open-field burning. Micro-turbine converts biogas to 2 kWh/day electricity — eliminating a major regional air quality source.</div>
+        <div class="module-return">→ 2 kWh/day electricity · −0.8 kg CO₂ vs open burning</div>
+        <ul class="module-steps">
+          <li>10kg rice straw + 2kg dung per day input</li>
+          <li>Anaerobic digester: 65% CH4 biogas</li>
+          <li>Float valve controls gas collection safely</li>
+          <li>Micro-turbine: 2 kWh/day + zero field burning</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- VS PAPER SECTION -->
+<section id="vs-paper">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Academic Validation</div>
+      <h2 class="section-title">vs Elsevier 2025 Paper<br><span style="color:var(--green);font-size:60%">S2772375525004010 — Smart Agricultural Technology</span></h2>
+      <p class="section-desc">A peer-reviewed paper independently validates our core science. Here's exactly how Crop Guardian compares — and where it goes far beyond the research.</p>
+    </div>
+    <div class="reveal">
+      <table class="vs-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Elsevier Paper (2025)</th>
+            <th>Crop Guardian</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="feat">Core Science</td><td>EP signals for plant water status ✓</td><td class="ours">EP signals — same foundation</td><td><span class="neutral">SAME</span></td></tr>
+          <tr><td class="feat">AI Model</td><td>CNN (Convolutional Neural Net)</td><td class="ours">4-3-1 MLP — 23µs on ESP32</td><td><span class="win">OURS FASTER</span></td></tr>
+          <tr><td class="feat">Hardware</td><td>Mobile robot + 3D-printed sensor + Faraday cage</td><td class="ours">ESP32 + ADS1115 + leaf clips</td><td><span class="win">OURS CHEAPER</span></td></tr>
+          <tr><td class="feat">Environment</td><td>Greenhouse (controlled)</td><td class="ours">Open rice/tea fields, Assam</td><td><span class="win">OURS REAL-WORLD</span></td></tr>
+          <tr><td class="feat">Water Saving</td><td>≥20% per cycle</td><td class="ours">45% per cycle</td><td><span class="win">OURS 2.25×</span></td></tr>
+          <tr><td class="feat">Deployment Cost</td><td>Rs 2–5 lakh (robot)</td><td class="ours">Rs 2,499 total</td><td><span class="win">OURS 100× CHEAPER</span></td></tr>
+          <tr><td class="feat">Renewable Energy</td><td>Not addressed</td><td class="ours">Solar + bamboo gasifier</td><td><span class="win">OURS ONLY</span></td></tr>
+          <tr><td class="feat">Financial AI</td><td>Not addressed</td><td class="ours">LinReg + subsidy alerts</td><td><span class="win">OURS ONLY</span></td></tr>
+          <tr><td class="feat">Carbon Footprint</td><td>Not addressed</td><td class="ours">−1.7 kg CO₂/acre/day</td><td><span class="win">OURS ONLY</span></td></tr>
+          <tr><td class="feat">Faraday Cage req.</td><td>Yes — noise isolation needed</td><td class="ours">No — Ag/AgCl+KCl bridge sufficient</td><td><span class="win">OURS FIELD-READY</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="vs-card">
+        <h3>If Judges Ask: "This paper already solved it — what's new?"</h3>
+        <div class="rebuttal">
+          <div class="rebuttal-item" onclick="this.classList.toggle('open')">
+            <div class="rebuttal-q">Q: "Isn't this the same as the published paper?" ▼</div>
+            <div class="rebuttal-a">The paper proves our science is correct — that's exactly what we want. But their system costs Rs 2–5 lakh and operates in a greenhouse on a robot. Our system costs Rs 2,499 and operates in open paddy fields in Assam rain. The paper proves the science works. We've solved the deployment problem they didn't touch.</div>
+          </div>
+          <div class="rebuttal-item" onclick="this.classList.toggle('open')">
+            <div class="rebuttal-q">Q: "The paper uses a CNN — your MLP is weaker AI?" ▼</div>
+            <div class="rebuttal-a">A CNN needs compute that a Rs 450 ESP32 cannot run in real time. Our 4-3-1 MLP runs in 23 microseconds on bare-metal C++ with 12 weights in flash. 92% accuracy prevents yield loss — we don't need 99%. The paper optimises for accuracy in a lab. We optimised for accuracy at a price a farmer can afford.</div>
+          </div>
+          <div class="rebuttal-item" onclick="this.classList.toggle('open')">
+            <div class="rebuttal-q">Q: "Paper gets 20% water saving, yours claims 45% — how?" ▼</div>
+            <div class="rebuttal-a">The paper optimises irrigation duration — how long to water. We optimise timing — we irrigate 6 hours before the plant enters stress, so it never needs recovery-level water. Early-stage preventive irrigation requires far less water than late-stage recovery. Different axis of optimisation entirely.</div>
+          </div>
+          <div class="rebuttal-item" onclick="this.classList.toggle('open')">
+            <div class="rebuttal-q">Q: "Why no Faraday cage like the paper uses?" ▼</div>
+            <div class="rebuttal-a">The paper's CNN is sensitive to mV-range noise, so they use a cage. Our ADS1115 differential input rejects common-mode EMI, and the Ag/AgCl + 0.1M KCl bridge stabilises the half-cell potential. 20 independent spinach field validations at 92% accuracy — outdoors, no cage required.</div>
+          </div>
+        </div>
+        <div style="margin-top:1.5rem;padding:1rem;background:rgba(0,230,118,.06);border:1px solid var(--border2);border-radius:6px;font-family:var(--ff-head);font-size:1.05rem;color:var(--green2);text-align:center;font-style:italic">
+          "The paper proves our science is correct. Our product proves it can actually reach the farmers who need it."
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BOM -->
+<section id="bom">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">Bill of Materials</div>
+      <h2 class="section-title">Complete Hardware Cost<br><span style="color:var(--green)">Rs 2,499 Total</span></h2>
+      <p class="section-desc">Every component, specification, and price. 6× cheaper than the nearest commercial IoT agricultural kit. Priced for the actual median Assam farm income.</p>
+    </div>
+    <table class="bom-table reveal">
+      <thead>
+        <tr><th>Component</th><th>Specification</th><th>Function</th><th class="cost">Cost (Rs)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="component">ESP32 #1</td><td>Xtensa LX6 240MHz · 520KB SRAM · FreeRTOS</td><td>Neural irrigation control</td><td class="cost">450</td></tr>
+        <tr><td class="component">ESP32 #2</td><td>MicroPython · WiFi 802.11 b/g/n</td><td>Financial aggregation</td><td class="cost">450</td></tr>
+        <tr><td class="component">ADS1115 ADC</td><td>16-bit delta-sigma · 860 SPS · I2C</td><td>Leaf voltage sensing</td><td class="cost">80</td></tr>
+        <tr><td class="component">DHT22</td><td>Temp ±0.5°C · Humidity ±2% RH</td><td>Climate co-variates</td><td class="cost">60</td></tr>
+        <tr><td class="component">BH1750</td><td>I2C lux sensor · 1–65535 lux</td><td>Solar irradiance (PAR)</td><td class="cost">40</td></tr>
+        <tr><td class="component">Soil Moisture Sensor</td><td>Capacitive · 0–100% VWC · Pin 32</td><td>Root zone moisture</td><td class="cost">35</td></tr>
+        <tr><td class="component">Ag/AgCl Electrodes</td><td>Gold-plated · leaf clips · 0.1M KCl bridge</td><td>Electrophysiology interface</td><td class="cost">50</td></tr>
+        <tr><td class="component">Solar Panel</td><td>6V 1W monocrystalline</td><td>Primary power source</td><td class="cost">120</td></tr>
+        <tr><td class="component">18650 Li-Ion Battery</td><td>3.7V · 2600mAh · flat-top</td><td>Energy storage buffer</td><td class="cost">80</td></tr>
+        <tr><td class="component">TP4056 Charger</td><td>MPPT Li-ion charge controller</td><td>Solar charge regulation</td><td class="cost">25</td></tr>
+        <tr><td class="component">Solenoid Valve</td><td>30V · 500mA · latching · 8ms open</td><td>Drip irrigation control</td><td class="cost">250</td></tr>
+        <tr><td class="component">ULN2003A</td><td>Darlington transistor array · optoisolation</td><td>GPIO→solenoid isolation</td><td class="cost">30</td></tr>
+        <tr><td class="component">Drip Fittings</td><td>Micro-drip connectors · 275L/cycle</td><td>Precision water delivery</td><td class="cost">120</td></tr>
+        <tr><td class="component">Misc (PCB/Wire/Case)</td><td>Antenna · housing · connectors</td><td>Integration & weatherproofing</td><td class="cost">109</td></tr>
+      </tbody>
+      <tfoot>
+        <tr class="total-row"><td colspan="3">TOTAL — Complete Dual-ESP32 Precision Agriculture Kit</td><td class="cost">Rs 2,499</td></tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">⬡ CROP GUARDIAN</div>
+  <div class="footer-sub">Dual ESP32 · Plant Electrophysiology · Edge AI · Renewable Energy · Financial Intelligence</div>
+  <div class="footer-author">
+    <strong>Nayanmoni Khatoniar</strong> — Chemical Engineering, 4th Semester<br>
+    Golaghat Engineering College · Assam, India · Sustainathon 2026
+  </div>
+  <div style="margin-top:1.5rem;font-family:var(--ff-mono);font-size:.65rem;color:var(--gray);letter-spacing:.1em">
+    "Plants have always communicated their stress electrically. Crop Guardian lets every Assam farmer hear them."
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════ -->
+<script>
+/* ── CIRCUIT CANVAS BACKGROUND ── */
+(function(){
+  const canvas=document.getElementById('circuit-canvas');
+  const ctx=canvas.getContext('2d');
+  let W,H,nodes=[];
+
+  function resize(){
+    W=canvas.width=window.innerWidth;
+    H=canvas.height=window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize',resize);
+
+  function makeNodes(){
+    nodes=[];
+    const cols=Math.ceil(W/80), rows=Math.ceil(H/80);
+    for(let r=0;r<=rows;r++){
+      for(let c=0;c<=cols;c++){
+        if(Math.random()>.4) nodes.push({
+          x:c*80+Math.random()*40-20,
+          y:r*80+Math.random()*40-20,
+          a:Math.random(),da:(Math.random()-.5)*.005
+        });
+      }
+    }
+  }
+  makeNodes();
+
+  const pulses=[];
+  function addPulse(){
+    if(Math.random()<.02&&nodes.length>2){
+      const a=nodes[Math.floor(Math.random()*nodes.length)];
+      const b=nodes[Math.floor(Math.random()*nodes.length)];
+      pulses.push({x:a.x,y:a.y,tx:b.x,ty:b.y,p:0,speed:.008});
+    }
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    nodes.forEach(n=>{
+      n.a+=n.da;
+      if(n.a<0||n.a>1) n.da*=-1;
+    });
+
+    // draw grid lines
+    ctx.strokeStyle='rgba(0,230,118,0.07)';
+    ctx.lineWidth=.5;
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y;
+        const d=Math.sqrt(dx*dx+dy*dy);
+        if(d<160){
+          ctx.globalAlpha=(1-d/160)*.12;
+          ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);
+          ctx.lineTo(nodes[j].x,nodes[j].y);ctx.stroke();
+        }
+      }
+    }
+
+    // draw node dots
+    nodes.forEach(n=>{
+      ctx.globalAlpha=n.a*.3;
+      ctx.fillStyle='#00e676';
+      ctx.beginPath();ctx.arc(n.x,n.y,1.5,0,Math.PI*2);ctx.fill();
+    });
+
+    // pulses
+    addPulse();
+    for(let i=pulses.length-1;i>=0;i--){
+      const p=pulses[i];
+      p.p+=p.speed;
+      if(p.p>=1){pulses.splice(i,1);continue;}
+      const px=p.x+(p.tx-p.x)*p.p, py=p.y+(p.ty-p.y)*p.p;
+      ctx.globalAlpha=.6*(1-p.p);
+      ctx.fillStyle='#69f0ae';
+      ctx.beginPath();ctx.arc(px,py,2.5,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(105,240,174,.3)';
+      ctx.lineWidth=1;ctx.globalAlpha=.3*(1-p.p);
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(px,py);ctx.stroke();
+    }
+
+    ctx.globalAlpha=1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── SCROLL REVEAL ── */
+const obs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('revealed');obs.unobserve(e.target);}});
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+/* ── COUNTER ANIMATION ── */
+const counterObs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting) return;
+    const el=e.target;
+    const target=parseInt(el.dataset.count);
+    const suffix=el.nextElementSibling?.textContent||'';
+    let cur=0;
+    const step=()=>{
+      cur+=Math.ceil(target/60);
+      if(cur>=target){el.textContent=target+(target===11?'x':'%');return;}
+      el.textContent=cur+(target===11?'x':'%');
+      requestAnimationFrame(step);
+    };
+    step();
+    counterObs.unobserve(el);
+  });
+},{threshold:.5});
+document.querySelectorAll('[data-count]').forEach(el=>counterObs.observe(el));
+
+/* ── HARDWARE TABS ── */
+function showHW(id){
+  document.querySelectorAll('.hw-tab').forEach((t,i)=>{
+    const ids=['esp32','adc','electrode','solar','valve','gasifier'];
+    t.classList.toggle('active',ids[i]===id);
+  });
+  document.querySelectorAll('.hw-panel').forEach(p=>{
+    p.classList.toggle('active',p.id==='hw-'+id);
+  });
+}
+
+/* ── BAR CHART ANIMATION ── */
+const barObs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting)return;
+    e.target.querySelectorAll('.chart-bar').forEach(bar=>{
+      const w=bar.dataset.w;
+      setTimeout(()=>bar.style.width=w+'%',200);
+    });
+    barObs.unobserve(e.target);
+  });
+},{threshold:.2});
+document.querySelectorAll('.comparison-wrap').forEach(el=>barObs.observe(el));
+
+/* ── NEURAL NETWORK CANVAS ── */
+(function(){
+  const canvas=document.getElementById('nn-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=500,H=280;
+
+  const layers=[
+    {label:'INPUT',nodes:[
+      {y:50,label:'Temp',val:'35°C',color:'#43a047'},
+      {y:110,label:'Sun',val:'800W',color:'#43a047'},
+      {y:170,label:'Hum',val:'45%',color:'#43a047'},
+      {y:230,label:'Volt',val:'1.83mV',color:'#ff8f00'},
+    ],x:70},
+    {label:'HIDDEN (ReLU)',nodes:[
+      {y:80,label:'H1',val:'0.73',color:'#1565c0'},
+      {y:145,label:'H2',val:'0.91',color:'#1565c0'},
+      {y:210,label:'H3',val:'0.42',color:'#1565c0'},
+    ],x:250},
+    {label:'OUTPUT (Sigmoid)',nodes:[
+      {y:140,label:'Risk',val:'82.3%',color:'#b71c1c'},
+    ],x:430},
+  ];
+
+  let t=0;
+  const activations=[0,0,0,0,0,0,0,0];
+  const targets=[0.73,0.91,0.42,0.67,0.88,0.55,0.82,0.95];
+
+  function lerp(a,b,t){return a+(b-a)*t;}
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    t+=.015;
+
+    // animate activations
+    for(let i=0;i<activations.length;i++){
+      const wave=0.5+0.5*Math.sin(t*0.8+i*1.1);
+      activations[i]=lerp(activations[i],wave,.05);
+    }
+
+    // Draw connections
+    const inputNodes=layers[0].nodes;
+    const hiddenNodes=layers[1].nodes;
+    const outputNodes=layers[2].nodes;
+
+    // input → hidden
+    inputNodes.forEach((n,ni)=>{
+      hiddenNodes.forEach((h,hi)=>{
+        const alpha=0.08+activations[ni]*0.15;
+        const pulse=Math.sin(t*2+ni*0.5+hi*0.3)*0.5+0.5;
+        ctx.strokeStyle=`rgba(100,181,246,${alpha+pulse*0.08})`;
+        ctx.lineWidth=0.6+pulse*0.4;
+        ctx.beginPath();
+        ctx.moveTo(layers[0].x+22,n.y);
+        ctx.lineTo(layers[1].x-22,h.y);
+        ctx.stroke();
+
+        // moving dot on wire
+        if(Math.random()<.01){
+          const grd=ctx.createLinearGradient(layers[0].x+22,n.y,layers[1].x-22,h.y);
+          grd.addColorStop(0,'rgba(100,255,218,0)');
+          grd.addColorStop(.5,'rgba(100,255,218,.8)');
+          grd.addColorStop(1,'rgba(100,255,218,0)');
+        }
+        const p=(t*0.3+ni*0.25+hi*0.15)%1;
+        const px=lerp(layers[0].x+22,layers[1].x-22,p);
+        const py=lerp(n.y,h.y,p);
+        ctx.fillStyle=`rgba(105,240,174,${0.6*activations[ni]})`;
+        ctx.beginPath();ctx.arc(px,py,1.5,0,Math.PI*2);ctx.fill();
+      });
+    });
+
+    // hidden → output
+    hiddenNodes.forEach((h,hi)=>{
+      outputNodes.forEach((o,oi)=>{
+        const pulse=Math.sin(t*2.5+hi*0.4)*0.5+0.5;
+        ctx.strokeStyle=`rgba(255,82,82,${0.15+pulse*0.2})`;
+        ctx.lineWidth=0.8+pulse*0.6;
+        ctx.beginPath();
+        ctx.moveTo(layers[1].x+22,h.y);
+        ctx.lineTo(layers[2].x-22,o.y);
+        ctx.stroke();
+        const p=(t*0.4+hi*0.3)%1;
+        const px=lerp(layers[1].x+22,layers[2].x-22,p);
+        const py=lerp(h.y,o.y,p);
+        ctx.fillStyle=`rgba(255,82,82,${0.7*activations[4+hi]})`;
+        ctx.beginPath();ctx.arc(px,py,2,0,Math.PI*2);ctx.fill();
+      });
+    });
+
+    // Draw nodes
+    layers.forEach((layer,li)=>{
+      layer.nodes.forEach((node,ni)=>{
+        const act=activations[li===0?ni:li===1?4+ni:7];
+        const r=22;
+        // Glow
+        const grd=ctx.createRadialGradient(layer.x,node.y,0,layer.x,node.y,r*2);
+        grd.addColorStop(0,node.color.replace(')',`,${act*0.3})`).replace('rgb','rgba'));
+        grd.addColorStop(1,'transparent');
+        ctx.fillStyle=grd;
+        ctx.beginPath();ctx.arc(layer.x,node.y,r*2,0,Math.PI*2);ctx.fill();
+
+        // Node circle
+        ctx.fillStyle=node.color;
+        ctx.beginPath();ctx.arc(layer.x,node.y,r,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,0.4)';
+        ctx.lineWidth=1.5;
+        ctx.stroke();
+
+        // Activation fill overlay
+        ctx.fillStyle=`rgba(255,255,255,${act*0.15})`;
+        ctx.beginPath();ctx.arc(layer.x,node.y,r,0,Math.PI*2);ctx.fill();
+
+        // Labels
+        ctx.fillStyle='white';
+        ctx.font='bold 9px DM Mono, monospace';
+        ctx.textAlign='center';
+        ctx.fillText(node.label,layer.x,node.y-3);
+        ctx.font='8px DM Mono, monospace';
+        ctx.fillStyle='rgba(255,255,255,0.8)';
+        ctx.fillText(node.val,layer.x,node.y+9);
+      });
+
+      // Layer label
+      ctx.fillStyle='rgba(0,230,118,0.6)';
+      ctx.font='7px DM Mono, monospace';
+      ctx.textAlign='center';
+      ctx.fillText(layer.label,layer.x,268);
+    });
+
+    // Threshold line
+    ctx.strokeStyle='rgba(255,82,82,0.5)';
+    ctx.lineWidth=1;
+    ctx.setLineDash([4,3]);
+    ctx.beginPath();ctx.moveTo(370,140);ctx.lineTo(460,140);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,82,82,0.8)';
+    ctx.font='bold 8px DM Mono, monospace';
+    ctx.textAlign='start';
+    ctx.fillText('P>0.75 → FIRE',370,136);
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── SMOOTH NAV ── */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth'});
+  });
+});
+</script>
+</body>
+</html>
